@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Follow the Sun</title>
+<meta name="description" content="A live 3D globe of the world's major stock exchanges: which are trading right now, where it is day and night, and when each opens or closes next.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a night trading desk — calm, exact, a little cinematic.
+   IDEA: the world clock wall of a dealing room, turned into one living globe.
+   PICTURE: a dotted 3D Earth lit by the real sun, exchanges rising as beams while they trade.
+   COLOUR and TYPE: plum-black ground, white, rose for "trading", dusk for "closed"; Inter Tight 300 + Inter.
+   LAYOUT: globe fills the first screen, figures float in its corner; then the 24-hour ribbon, the board, the method. */
+:root{color-scheme:dark;--bg:#1a0f1f;--bg2:#221628;--line:#3a2a42;--ink:#fff;--mute:#c9b9d3;--rose:#ff8fa3;--dusk:#8f7aa8;--dim:#5d4b68}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Inter Tight",Inter,sans-serif;font-weight:300;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5.2vw,58px);letter-spacing:-.02em}
+h2{font-size:clamp(28px,3.4vw,40px);letter-spacing:-.01em}
+p{margin:0}
+a{color:var(--rose)}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lead{color:var(--mute);font-size:17px;max-width:62ch}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* hero */
+.hero{position:relative;min-height:min(92vh,820px);display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;
+  background:radial-gradient(120% 90% at 70% 45%,#2b1834 0%,var(--bg) 62%)}
+#globe{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#globe:active{cursor:grabbing}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lab{position:absolute;transform:translate(-50%,-130%);font:500 12px/1 Inter,sans-serif;padding:4px 7px;border-radius:6px;
+  background:rgba(26,15,31,.78);border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.lab.on{color:var(--bg);background:var(--rose);border-color:var(--rose)}
+.over{position:relative;z-index:2;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;gap:24px;
+  padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;width:100%;margin:0 auto}
+.over>*{pointer-events:auto;max-width:520px}
+.kick{color:var(--mute);font-size:15px;margin-bottom:12px}
+.kick b{color:var(--ink);font-weight:600}
+#headline .n{color:var(--rose)}
+#nextline{margin-top:14px;font-size:17px;color:var(--mute)}
+#nextline b{color:var(--ink);font-weight:600}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;backdrop-filter:blur(6px)}
+.fg{background:rgba(26,15,31,.82);padding:12px 14px}
+.fg small{display:block;color:var(--mute);font-size:13px}
+.fg strong{display:block;font:300 24px/1.2 "Inter Tight",sans-serif}
+.tm{margin-top:12px;background:rgba(26,15,31,.82);border:1px solid var(--line);border-radius:12px;padding:12px 14px;backdrop-filter:blur(6px)}
+.tm .row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.tm label{font-size:14px;color:var(--mute)}
+#when{font-weight:600}
+input[type=range]{width:100%;height:44px;accent-color:var(--rose);background:none;margin:2px 0 0}
+button{font:500 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--dusk)}
+button.pri{background:var(--rose);color:var(--bg);border-color:var(--rose)}
+button:focus-visible,input:focus-visible,.card:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.hint{position:absolute;right:max(5vw,16px);top:18px;z-index:2;color:var(--dim);font-size:13px}
+/* ribbon */
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+#ribbon{margin-top:24px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--mute);font-size:14px;margin-top:14px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:baseline}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+.stat{border-top:1px solid var(--line);padding-top:12px}
+.stat small{color:var(--mute);font-size:14px;display:block}
+.stat strong{font:300 26px/1.2 "Inter Tight",sans-serif}
+/* board */
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px;margin-top:26px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;text-align:left;color:inherit;font:inherit;display:block;width:100%}
+.card:hover{border-color:var(--dusk)}
+.card.open{border-color:rgba(255,143,163,.55);box-shadow:0 0 0 1px rgba(255,143,163,.15),0 10px 30px -12px rgba(255,143,163,.35)}
+.ch{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.ch h3{margin:0;font:500 17px/1.25 Inter,sans-serif}
+.ch p{color:var(--mute);font-size:13px}
+.pill{flex:none;font-size:13px;font-weight:600;padding:3px 9px;border-radius:99px;background:#2e2036;color:var(--mute);white-space:nowrap}
+.open .pill{background:var(--rose);color:var(--bg)}
+.clock{font:300 34px/1.1 "Inter Tight",sans-serif;margin:12px 0 4px}
+.clock span{font:400 14px Inter,sans-serif;color:var(--mute);margin-left:6px}
+.cd{font-size:15px}.cd b{font-weight:600}
+.hrs{color:var(--mute);font-size:13px;margin-top:8px}
+.bar{height:6px;border-radius:3px;background:#2e2036;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--rose);border-radius:3px}
+/* method */
+.method{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:22px;color:var(--mute);font-size:15px}
+.method h3{color:var(--ink);font:500 16px Inter,sans-serif;margin:0 0 6px}
+footer{border-top:1px solid var(--line);color:var(--dim);font-size:13px}
+@media(max-width:900px){.method{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+  .hero{min-height:0;display:flex;flex-direction:column}.over{display:contents}.over>div{padding:0 16px}.over>div:first-child{order:0;padding-top:24px}#globeBox{order:1}.over>div:last-child{order:2;padding-bottom:20px}
+  #globeBox{position:relative;height:min(100vw,440px)}
+  .over{padding-bottom:20px}
+  .figs{grid-template-columns:repeat(3,minmax(0,1fr))}.fg strong{font-size:19px}
+  .stats{grid-template-columns:minmax(0,1fr)}
+  .hint{display:none}
+}
+@media(min-width:601px){#globeBox{position:absolute;inset:0}#globeBox+.over{min-height:min(92vh,820px)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<section class="hero" aria-label="Live globe">
+  <div id="globeBox"><canvas id="globe" aria-label="3D globe showing day and night and the world's major stock exchanges; open exchanges rise as rose beams"></canvas><div id="labels"></div></div>
+  <div class="over">
+    <div>
+      <p class="kick"><b>Follow the Sun</b> · the world's stock markets, live</p>
+      <h1 id="headline">Checking the world's trading floors…</h1>
+      <p id="nextline"></p>
+    </div>
+    <div>
+      <div class="figs">
+        <div class="fg"><small>Your time</small><strong class="num" id="fYou">—</strong></div>
+        <div class="fg"><small>UTC</small><strong class="num" id="fUtc">—</strong></div>
+        <div class="fg"><small>Trading now</small><strong class="num" id="fOpen">—</strong></div>
+      </div>
+      <div class="tm">
+        <div class="row"><label for="scrub">Time machine · <span id="when">Live</span></label>
+          <div class="btns"><button type="button" id="back">−1 h</button><button type="button" id="fwd">+1 h</button><button type="button" class="pri" id="live">Live</button></div></div>
+        <input type="range" id="scrub" min="-4320" max="10080" step="15" value="0" aria-label="Shift time from now, in minutes">
+      </div>
+    </div>
+  </div>
+  <p class="hint">Drag to spin · sunlight is computed for the shown time</p>
+</section>
+
+<section class="band" id="day">
+  <div class="wrap">
+    <h2 id="dayTitle">One day of global trading</h2>
+    <p class="lead" style="margin-top:12px">Each bar is a trading session, placed on your clock. The shaded curve above counts how many of the 14 exchanges are open at once — the London and New York overlap is usually the busiest stretch.</p>
+    <div class="fig" id="ribbon"><svg id="rib" role="img" aria-label="Timeline of trading sessions over the day"></svg></div>
+    <div class="legend"><span><i style="background:var(--rose)"></i>Trading session</span><span><i style="background:var(--dusk)"></i>Exchanges open at once</span><span><i style="background:#fff;width:2px"></i>Shown time</span></div>
+    <div class="stats" id="stats"></div>
+  </div>
+</section>
+
+<section class="band" id="board-sec" style="background:var(--bg2)">
+  <div class="wrap">
+    <h2>The board</h2>
+    <p class="lead" style="margin-top:12px">Local time, status and countdown for every exchange. Tap one to fly the globe there.</p>
+    <div class="board" id="board"></div>
+  </div>
+</section>
+
+<section class="band" id="method">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="method">
+      <div><h3>Fully automated, no feeds</h3><p>Everything is computed in your browser from the clock: each exchange's local time comes from the official time-zone database, so daylight-saving changes in New York, London or Sydney are handled on their own. The page updates every second.</p></div>
+      <div><h3>Real sunlight</h3><p>The day/night line uses the standard solar-position equations (the sun's declination and Greenwich sidereal time) to find the point on Earth directly under the sun, accurate to well under a degree.</p></div>
+      <div><h3>What's counted</h3><p>Regular continuous trading sessions, including lunch breaks in Tokyo, Shanghai, Hong Kong and Singapore, and Saudi Exchange's Sunday–Thursday week. US holidays and 1 p.m. early closes for 2026–2027 follow the <a href="https://www.nyse.com/markets/hours-calendars">NYSE calendar</a>. Other exchanges' public holidays are not included, and pre-market or after-hours sessions are not shown.</p></div>
+    </div>
+  </div>
+</section>
+<footer class="band"><div class="wrap">Built by Vadym Rogynskyi · MBA, Business Analytics &amp; IT, Lenoir-Rhyne University · Trading hours shown for information only; check each exchange before you trade.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const MASK="AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADg/wEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADA/v8/AOD//z8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAD+///D/////5//AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPAH/j/+//////8PAAAAgB0AAHgAAAAAAH8AAAAAAAAAAAAAAAAAAAAAAAAAAOD//wP8//////8BAACAfx4AAAAAAAAAAP4AAAAAAAAAAAAAAAAAAAAAAAA4+I73//n///////8AAAAAfwAAAAAAAAAAAAAfAAAAAAAAAAAAAAAAAAAAAOAQACDwP4D///////8BAAAAPAQAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAAAAADzAgPP5H8D//////38AAAAAAAAAAAAA4AEAAAD+DwAAAAAAAAAAAAAAAAAAAIC/g7PfBwAA/v////8AAAAAAAAAAADgBwAAwP//PwAA4B8AAAAAAAAAAAAAAAAMAAB8AgAA+P////8AAAAAAAAAAABwAAAA/P//AwAAAAAAAAAAAAAAAAAAAP8Ahvc5OwAA8P///38AAAAAAAAAAAAcAADg////34cHAAcAAAAAAAAAAAAAgN9/xzf8RwAA4P///z8AAAAAAAAAAAAPAB7g//////8fgD8AAAAAAQAAAAAAAO//B3f8/wsA4P///z8AAAAAAAAAAAAPAG////////8f2f8HAAAAAAD4HwAAAAD4H/D4/38A4P///xMAAAAAAPAHAAAAgN//////////////DwAAAAD+///h/4//H+/Bg/8BwP7//w8AAAAAwP8fAAAAj9///////////////88/A+D///////8DB8TPB/4AAP///wAAAAAA8P//AwDjf77/////////////////DwD////////////vh/kPwP//BwAAAAAA/P//H/P//5//////////////////34H8////////////Afw/gP//AQAQAAAA/v8fH////+///////////////////vD///////////9fAPwYgP8PAOA/AAAA/+N/8P//////////////////////QID4///////////Pw/0DAP8HAMAfAACA//F//v////////////////////8/AAP4///////////BBPAHAP4HAAAAAADg//z///////////////////////9/AID///////////8AQ4ABAPwBAAAAAAD8P/7///////////////////////9fAMD//////////z8AwA8AAPgBAAAAAAD+H/7/////////////////////Of8BAID///z//////z8AwD8AAMABAAAAAAD+P/z///////////////////9/wH8AAAD8MwD//////x8AwH8MAAAAAAAAAAD+P2D///////////////////95cAAAAACAAwD8/////38AwP8eAAAAAAAAgAGcH/D//////////////////wEAOAAAAADADgDA/////38AgP8/AAAAAAAAwANAH/T//////////////////wAAfgAAAAAwAAAA//////8PgP8/AAAAAAAAwAFwD/7/////////////////PwAAfwAAAAAGAAAA//////8/wP//AAAAAAAAwAOwA/7/////////////////DwCAPwAAAIAAAAAA/v//////8///BwAAAAAAOAcgcP//////////////////HwAAHwAAAAAAAACA+P//////4///DwAAAAAAOA74/////////////////////wUADwAAAAAAAAAA8P//////4///DwAAAAAAGD///////////////////////wUAAwAAAAAAAAAA8P//////7///FwAAAAAAAB///////////////////////wUAAgAAAAAAAAAA0P//////////DAAAAAAAgOH//////////////////////w0AAAAAAAAAAAAAYP////////8xLAAAAAAAAPz//////////////////////wwAAAAAAAAAAAAAAP7//////38HfgAAAAAAgP///////////////////////wQAAAAAAAAAAAAAAP3///////8HUAAAAAAAAP7/////////////////////fwQAAAAAAAAAAAAAAP////////+XAAAAAAAAAPz///93/D/+////////////PwwAAAAAAAAAAAAAAP////////9/AAAAAAAAAPj//f9j/g/+////////////HwAAAAAAAAAAAAAAAP////////8MAAAAAAAAAPj/+P8B/Mf/////////////DwQAAAAAAAAAAAAAAP///////z8AAAAAAAAAcPzH8/8A8I//////////////Bx4AAAAAAAAAAAAAAP///////x8AAAAAAAAA+H+Aw/8AwA/+//////////9/AA8AAAAAAAAAAAAAAP///////x8AAAAAAAAA+D8Aj//w4R/8//////////8/AAAAAAAAAAAAAAAAAP///////wMAAAAAAAAA+B8wuE/+/z/+/////////98fAAMAAAAAAAAAAAAAAP///////wMAAAAAAAAA+A8wEMf//x/+/////////0cOAAMAAAAAAAAAAAAAAP7//////wEAAAAAAAAA+A8AAM7//x/8/////////wMOAAEAAAAAAAAAAAAAAP7//////wAAAAAAAAAA+AcABob//z/8/////////zccwAEAAAAAAAAAAAAAAPz//////wAAAAAAAAAAQOB/AAQ2/////////////x8c8AEAAAAAAAAAAAAAAPj//////wAAAAAAAAAAQPx/AAAA/////////////w8Y/gEAAAAAAAAAAAAAAPD/////fwAAAAAAAAAA4P8/AAAA/////////////w+EGwAAAAAAAAAAAAAAAMD/////HwAAAAAAAAAA8P9/AACA/////////////x/AAwAAAAAAAAAAAAAAAID/////DwAAAAAAAAAA+P//BwaA/////////////x/AAAAAAAAAAAAAAAAAAID9////BwAAAAAAAAAA/P//D3+E/////////////z9AAAAAAAAAAAAAAAAAAAD5////BwAAAAAAAAAA/P//f////////////////x8AAAAAAAAAAAAAAAAAAADy/x8GBgAAAAAAAAAA/P/////v/8///////////z8AAAAAAAAAAAAAAAAAAAD0/w8ABgAAAAAAAAAA/v////+//4///////////z8AAAAAAAAAAAAAAAAAAADu/wcADgAAAAAAAACA//////8f/x/+/////////x8AAAAAAAAAAAAAAAAAAACI/wcALAAAAAAAAADA//////8//z/g/////////w8AAAAAAAAAAAAAAAAAAACQ/wcACAAAAAAAAADg//////9//r+A/////////wcAAAAAAAAAAAAAAAAAAAAQ/wMAAAAAAAAAAADg//////9//n8cgP///////ycAAAAAAAAAAAAAAAAAAAAA/gMAAAAAAAAAAADw////////+P9/AP///////xEAAAAAAAAAAAAAAAAAAAAA/AMAHQAAAAAAAADw////////+P//APz/f///fxAAAAAAAAAAAAAAAAAAAAAA+AcAYAAAAAAAAAD4////////+f9/APz/B///BgAAAAAAAAAAAAAAAAAAAAAA/AccgAEAAAAAAADw////////8f9/AOD/B/5/AAAAAAAAAAAAAAAAAQAAAAAA+A8eADgAAAAAAADw////////4f8/AOD/Afw/BgAAAAAAAAAAAAAAAAAAAAAA8J8PAPwCAAAAAADw////////4/8fAOD/APw/AgAAAAAAAAAAAAAAAAAAAAAAgP8PAAAAAAAAAADw////////x/8HAOB/APx/ADAAAAAAAAAAAAAAAAAAAAAAAP4PAAAAAAAAAAD4////////h/8BAOA/APz/ADAAAAAAAAAAAAAAAAAAAAAAAID/AAAAAAAAAAD4////////j/8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD/AQAAAAAAAAD4////////nx8AAMAPAMD/ATAAAAAAAAAAAAAAAAAAAAAAAAD8AAAAAAAAAAD4////////vwcAAIAPAMD/AcAAAAAAAAAAAAAAAAAAAAAAAADgAQAAAAAAAAD4////////fwAAAIAPAMD8AQABAAAAAAAAAAAAAAAAAAAAAADAAAgAAAAAAADw////////f2AAAAAPAID4AUACAAAAAAAAAAAAAAAAAAAAAADAAe9TAAAAAADg/////////34AAAAPAEBwAAgAAAAAAAAAAAAAAAAAAAAAAAAAE+9/AAAAAADA/////////38AAAAXAEAgAAQCAAAAAAAAAAAAAAAAAAAAAAAAz///AAAAAACA/////////z8AAAASAMAAAIACAAAAAAAAAAAAAAAAAAAAAAAAyP//AQAAAACA/////////z8AAAAwAIAAAEAHAAAAAAAAAAAAAAAAAAAAAAAAgP//AwAAAAAA/v///////x8AAAAwAAADAAMBAAAAAAAAAAAAAAAAAAAAAAAAwP//fwAAAAAA/A/+/////x8AAAAAAAAHAAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wAAAAAAEAD8/////w8AAAAAADAGwAcAAAAAAAAAAAAAAAAAAAAAAAAAgP///wEAAAAAAADA/////wcAAAAAAGAG4AEAAAAAAAAAAAAAAAAAAAAAAAAA4P///wEAAAAAAADA/////wMAAAAAAMAM+AMAAAAAAAAAAAAAAAAAAAAAAAAA4P///wMAAAAAAADg/////wEAAAAAAIAL/gMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wMAAAAAAADg////fwAAAAAAAIAH/vMQAAAAAAAAAAAAAAAAAAAAAAAA8P///wcAAAAAAADg////PwAAAAAAAAAP/gMAAQAAAAAAAAAAAAAAAAAAAAAA+P///38AAAAAAADg////PwAAAAAAAAAO/DmAAwAAAAAAAAAAAAAAAAAAAAAA+P///38BAAAAAADA////HwAAAAAAAAA+/DkA8gAAAAAAAAAAAAAAAAAAAAAA8P////8fAAAAAACA////DwAAAAAAAAA8wChE/gcAAAAAAAAAAAAAAAAAAAAA+P////8/AAAAAACA////BwAAAAAAAAA4AEAA8B8AAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAAAwAEAAxD8NAAAAAAAAAAAAAAAAAAAA+P//////AQAAAAAA////BwAAAAAAAADAAQAAxP+AAAAAAAAAAAAAAAAAAAAA8P//////AQAAAAAA/v//BwAAAAAAAACAHwAAwH8ABAAAAAAAAAAAAAAAAAAA4P//////AQAAAAAA/v//BwAAAAAAAAAAQFYEAMcAAAAAAAAAAAAAAAAAAAAA4P//////AAAAAAAA/v//DwAAAAAAAAAAAAgBAIABMAAAAAAAAAAAAAAAAAAAwP//////AAAAAAAA/v//DwAAAAAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAAAAgP////9/AAAAAAAA/P//DwAAAAAAAAAAAAAAAQQAAAAAAAAAAAAAAAAAAAAAgP////8/AAAAAAAA/v//HyAAAAAAAAAAAACAHwQAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA/v//HyAAAAAAAAAAAADADwwAAAAAAAAAAAAAAAAAAAAAAP////8fAAAAAAAA////HzAAAAAAAAAAAADsDxwAAAAAAAAAAAAAAAAAAAAAAP7///8fAAAAAAAA////DzgAAAAAAAAAAAD/DxwAAAAAAAAAAAAAAAAAAAAAAPj///8fAAAAAAAA////Dz8AAAAAAAAAAAD/Pz4AAAiAAAAAAAAAAAAAAAAAAOD///8fAAAAAAAA////Ax8AAAAAAAAAAMD//z4AAABAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA////AB8AAAAAAAAAAMD//z8AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAOD//38AAAAAAAAAAAAAAAAAAAAAAMD///8PAAAAAAAA/v9/AB8AAAAAAAAAAPz///8BAAEAAAAAAAAAAAAAAAAAAMD///8HAAAAAAAA/P9/gA8AAAAAAAAAgP////8BAAIAAAAAAAAAAAAAAAAAAMD///8DAAAAAAAA/P//gA8AAAAAAAAAwP////8DAAAAAAAAAAAAAAAAAAAAAMD//38AAAAAAAAA/P9/AA8AAAAAAAAAwP////8HAAAAAAAAAAAAAAAAAAAAAOD//x8AAAAAAAAA+P9/AAcAAAAAAAAA4P////8PAAAAAAAAAAAAAAAAAAAAAOD//w8AAAAAAAAA+P8fAAIAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAA4P////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA+P8fAAAAAAAAAAAAwP////8fAAAAAAAAAAAAAAAAAAAAAOD//wcAAAAAAAAA8P8PAAAAAAAAAAAAgP////8/AAAAAAAAAAAAAAAAAAAAAOD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wMAAAAAAAAA4P8HAAAAAAAAAAAAgP////8fAAAAAAAAAAAAAAAAAAAAAPD//wEAAAAAAAAAwP8DAAAAAAAAAAAAAP////8fAAAAAAAAAAAAAAAAAAAAAOD//wAAAAAAAAAAwP8BAAAAAAAAAAAAAP8D/P8PAAAAAAAAAAAAAAAAAAAAAPD/fwAAAAAAAAAAwH8AAAAAAAAAAAAAgP8A2P8HAAAAAAAAAAAAAAAAAAAAAPD/OwAAAAAAAAAAgAEAAAAAAAAAAAAAAAcA6P8HAAAAAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwP8DAAACAAAAAAAAAAAAAAAAAPj/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAEAAAAAAAAAAAAAAAAAPz/BwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8DAAAIAAAAAAAAAAAAAAAAAPj/AQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGgAAAA4AAAAAAAAAAAAAAAAAPg/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAcAAAAAAAAAAAAAAAAAPw/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAALAAAAAAAAAAAAAAAAAPwfAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAIADAAAAAAAAAAAAAAAAAPgHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAMABAAAAAAAAAAAAAAAAAPwHAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHgAAAAAAAAAAAAAAAAAAP4BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAAAAAAAAP4DAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8BAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAP8AAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAH4AAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAAAAAAAAAAAAIAfAAAAAAAeeADADwAAAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAPD/AADA/////////z8AAAAAAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAgP///wH4//////////8DAAAAAAAAAAAAAAAAAAAAADAfAAAAAAAAAAAAAADw8////wP+////////////AwAAAAAAAAAAAAAAAAAAAHA/AAAAAAAAAAA8//P//////+D/////////////HwAAAAAAAAAAAAAAAAAAAP5+AAAAAAAA5v////////////D//////////////38AAAAAAAAAAAAAAAAAAAB+AAAAAACA/////////////////////////////38AAAAAAAAAYAYA4ON/OPh/AAAAAADw/////////////////////////////x8AAAAAAADwv/EXgP////8fAAAAAADw/////////////////////////////wMAAAAAAPz///////////8HAAAAAAD+/////////////////////////////wAAAAAAAPz//////////z8AAAAAAP///////////////////////////////wAAAADA/////////////wEAAAAA8P///////////////////////////////wAAAACH////////////PwAAAPgA/////////////////////////////////wcAAAAcgP//////////fwAAAP4BwP//////////////////////////////HwAAAAAAAP7//////////wf8wD8AwP//////////////////////////////DwAAAAAA/v////////////8HAAD4////////////////////////////////HwAAAAAA+P//////////////4f///////////////////////////////////wAAAAAA/P///////////////////////////////////////////////////x8A3x8AAP7///////////////////////////////////////////////////8/////f///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////";
+const R=Math.PI/180, WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const EX=[
+ {code:'NYSE',name:'NYSE & Nasdaq',city:'New York',tz:'America/New_York',lat:40.707,lon:-74.011,s:[[570,960]],us:1},
+ {code:'TSX',name:'Toronto Stock Exchange',city:'Toronto',tz:'America/Toronto',lat:43.648,lon:-79.383,s:[[570,960]]},
+ {code:'LSE',name:'London Stock Exchange',city:'London',tz:'Europe/London',lat:51.515,lon:-0.099,s:[[480,990]]},
+ {code:'Euronext',name:'Euronext Paris',city:'Paris',tz:'Europe/Paris',lat:48.869,lon:2.341,s:[[540,1050]]},
+ {code:'Xetra',name:'Deutsche Börse Xetra',city:'Frankfurt',tz:'Europe/Berlin',lat:50.115,lon:8.672,s:[[540,1050]]},
+ {code:'JSE',name:'Johannesburg Stock Exchange',city:'Johannesburg',tz:'Africa/Johannesburg',lat:-26.107,lon:28.056,s:[[540,1020]]},
+ {code:'Tadawul',name:'Saudi Exchange',city:'Riyadh',tz:'Asia/Riyadh',lat:24.69,lon:46.69,s:[[600,900]],wk:[0,1,2,3,4]},
+ {code:'NSE',name:'National Stock Exchange of India',city:'Mumbai',tz:'Asia/Kolkata',lat:19.06,lon:72.86,s:[[555,930]]},
+ {code:'SGX',name:'Singapore Exchange',city:'Singapore',tz:'Asia/Singapore',lat:1.279,lon:103.85,s:[[540,720],[780,1020]]},
+ {code:'HKEX',name:'Hong Kong Exchanges',city:'Hong Kong',tz:'Asia/Hong_Kong',lat:22.284,lon:114.158,s:[[570,720],[780,960]]},
+ {code:'SSE',name:'Shanghai Stock Exchange',city:'Shanghai',tz:'Asia/Shanghai',lat:31.24,lon:121.5,s:[[570,690],[780,900]]},
+ {code:'KRX',name:'Korea Exchange',city:'Seoul',tz:'Asia/Seoul',lat:37.52,lon:126.93,s:[[540,930]]},
+ {code:'TSE',name:'Tokyo Stock Exchange',city:'Tokyo',tz:'Asia/Tokyo',lat:35.682,lon:139.774,s:[[540,690],[750,930]]},
+ {code:'ASX',name:'Australian Securities Exchange',city:'Sydney',tz:'Australia/Sydney',lat:-33.865,lon:151.209,s:[[600,960]]}
+];
+const HOL={'2026-01-01':"New Year's Day",'2026-01-19':'Martin Luther King Jr. Day','2026-02-16':"Washington's Birthday",'2026-04-03':'Good Friday','2026-05-25':'Memorial Day','2026-06-19':'Juneteenth','2026-07-03':'Independence Day (observed)','2026-09-07':'Labor Day','2026-11-26':'Thanksgiving Day','2026-12-25':'Christmas Day',
+ '2027-01-01':"New Year's Day",'2027-01-18':'Martin Luther King Jr. Day','2027-02-15':"Washington's Birthday",'2027-03-26':'Good Friday','2027-05-31':'Memorial Day','2027-06-18':'Juneteenth (observed)','2027-07-05':'Independence Day (observed)','2027-09-06':'Labor Day','2027-11-25':'Thanksgiving Day','2027-12-24':'Christmas Day (observed)'};
+const EARLY={'2026-11-27':1,'2026-12-24':1,'2027-11-26':1};
+const ME=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch(e){return 'UTC'}})();
+
+/* ---------- time-zone maths ---------- */
+const FC={};
+function parts(t,tz){const f=FC[tz]||(FC[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',weekday:'short'}));
+ const o={};for(const p of f.formatToParts(new Date(t)))o[p.type]=p.value;return{y:+o.year,m:+o.month,d:+o.day,h:(+o.hour)%24,mi:+o.minute,s:+o.second,wd:WD.indexOf(o.weekday)}}
+function off(t,tz){const p=parts(t,tz);return Date.UTC(p.y,p.m-1,p.d,p.h,p.mi,p.s)-Math.floor(t/1000)*1000}
+function zoned(y,m,d,min,tz){const g=Date.UTC(y,m-1,d,0,min);let t=g-off(g,tz);return g-off(t,tz)}
+const iso=(y,m,d)=>y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+function dayInfo(ex,y,m,d){const wd=new Date(Date.UTC(y,m-1,d)).getUTCDay(),k=iso(y,m,d);
+ if(!(ex.wk||[1,2,3,4,5]).includes(wd))return{iv:[],why:'Weekend'};
+ if(ex.us&&HOL[k])return{iv:[],why:'Holiday · '+HOL[k]};
+ const iv=ex.s.map(([a,b])=>[zoned(y,m,d,a,ex.tz),zoned(y,m,d,ex.us&&EARLY[k]?Math.min(b,780):b,ex.tz)]);
+ return{iv,why:ex.us&&EARLY[k]?'Early close 1 p.m.':''}}
+function sessions(ex,t,back,fwd){const p=parts(t,ex.tz),out=[];
+ for(let k=-back;k<=fwd;k++){const g=new Date(Date.UTC(p.y,p.m-1,p.d+k));out.push(...dayInfo(ex,g.getUTCFullYear(),g.getUTCMonth()+1,g.getUTCDate()).iv)}return out}
+function status(ex,t){const ss=sessions(ex,t,1,9),cur=ss.find(([a,b])=>a<=t&&t<b);const p=parts(t,ex.tz),today=dayInfo(ex,p.y,p.m,p.d);
+ if(cur)return{open:1,end:cur[1],start:cur[0],note:today.why};
+ const nx=ss.find(([a])=>a>t);const lunch=today.iv.some(([,b])=>b<=t)&&today.iv.some(([a])=>a>t);
+ return{open:0,next:nx&&nx[0],label:lunch?'Lunch break':today.why||(today.iv.length&&today.iv[0][0]>t?'Before the open':'Closed')}}
+function hm(t,tz){const p=parts(t,tz);return String(p.h).padStart(2,'0')+':'+String(p.mi).padStart(2,'0')}
+function dur(ms){const m=Math.max(0,Math.round(ms/6e4)),d=Math.floor(m/1440),h=Math.floor(m%1440/60),mi=m%60;return d?d+'d '+h+'h':h?h+'h '+String(mi).padStart(2,'0')+'m':mi+'m'}
+const mm=x=>String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- sun ---------- */
+function sun(t){const d=t/864e5-10957.5,g=(357.529+.98560028*d)*R,q=280.459+.98564736*d,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*R,e=(23.439-3.6e-7*d)*R;
+ const dec=Math.asin(Math.sin(e)*Math.sin(L)),ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/R,gmst=((18.697374558+24.06570982441908*d)%24+24)%24;
+ let lon=ra-gmst*15;lon=((lon+540)%360)-180;return{lat:dec/R,lon}}
+const vec=(lat,lon)=>[Math.cos(lat*R)*Math.cos(lon*R),Math.sin(lat*R),-Math.cos(lat*R)*Math.sin(lon*R)];
+
+/* ---------- state ---------- */
+let shift=0;const now=()=>Date.now()+shift*6e4;
+const $=id=>document.getElementById(id);
+
+/* ---------- globe ---------- */
+const G={};
+function initGlobe(){
+ const cv=$('globe');if(!window.THREE){cv.parentNode.insertAdjacentHTML('beforeend','<p style="position:absolute;inset:auto 0 20px;text-align:center;color:#c9b9d3">3D view unavailable in this browser — the rest of the page still works.</p>');return}
+ const T=THREE,ren=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+ const scene=new T.Scene(),cam=new T.PerspectiveCamera(35,1,.1,50);cam.position.set(0,0,3.7);
+ const tilt=new T.Group(),spin=new T.Group();tilt.rotation.x=.38;tilt.add(spin);scene.add(tilt);
+ const bits=Uint8Array.from(atob(MASK),c=>c.charCodeAt(0)),land=(x,y)=>(bits[(y*360+x)>>3]>>((y*360+x)&7))&1;
+ const pos=[];for(let la=-89.5;la<90;la+=1){const n=Math.max(1,Math.round(360*Math.cos(la*R)));
+  for(let i=0;i<n;i++){const lo=-180+(i+.5)*360/n;if(land(Math.min(359,Math.floor(lo+180)),Math.floor(90-la)))pos.push(...vec(la,lo))}}
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
+ const U={uSun:{value:new T.Vector3(1,0,0)},uScale:{value:500}};
+ const dots=new T.Points(geo,new T.ShaderMaterial({uniforms:U,transparent:true,
+  vertexShader:'uniform vec3 uSun;uniform float uScale;varying float vL;void main(){vL=dot(normalize(position),uSun);vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=uScale*.0125/-mv.z;gl_Position=projectionMatrix*mv;}',
+  fragmentShader:'varying float vL;void main(){vec2 c=gl_PointCoord-.5;float r=length(c);if(r>.5)discard;float day=smoothstep(-.06,.12,vL);float tw=exp(-pow(vL/.07,2.));vec3 col=mix(vec3(.30,.23,.36),vec3(.98,.94,.97),day);col=mix(col,vec3(1.,.56,.64),tw*.85);gl_FragColor=vec4(col,smoothstep(.5,.3,r)*(.55+.45*day));}'}));
+ spin.add(dots);
+ const ocean=new T.Mesh(new T.SphereGeometry(.992,96,64),new T.ShaderMaterial({uniforms:U,
+  vertexShader:'varying vec3 vN;varying vec3 vW;void main(){vN=normalize(position);vW=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 uSun;varying vec3 vN;varying vec3 vW;void main(){float l=dot(vN,uSun);float day=smoothstep(-.1,.3,l);vec3 c=mix(vec3(.06,.03,.08),vec3(.17,.10,.21),day);float f=pow(1.-max(vW.z,0.),3.);c+=f*mix(vec3(.25,.2,.35),vec3(1.,.56,.64),day)*.55;gl_FragColor=vec4(c,1.);}'}));
+ spin.add(ocean);
+ const atm=new T.Mesh(new T.SphereGeometry(1.16,64,48),new T.ShaderMaterial({transparent:true,side:T.BackSide,blending:T.AdditiveBlending,depthWrite:false,
+  vertexShader:'varying vec3 vW;void main(){vW=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'varying vec3 vW;void main(){float i=pow(clamp(.72+vW.z*-1.+-.0,0.,2.)-.0,1.)*0.;i=pow(max(0.,.74-dot(vW,vec3(0.,0.,1.))),3.);gl_FragColor=vec4(.56,.48,.66,1.)*i*.55;}'}));
+ scene.add(atm);
+ const up=new T.Vector3(0,1,0);
+ G.mk=EX.map(ex=>{const n=new T.Vector3(...vec(ex.lat,ex.lon));const m=new T.Mesh(new T.CylinderGeometry(.007,.007,1,10),new T.MeshBasicMaterial({color:0xff8fa3,transparent:true}));
+  m.quaternion.setFromUnitVectors(up,n);spin.add(m);
+  const cap=new T.Mesh(new T.SphereGeometry(.016,14,10),new T.MeshBasicMaterial({color:0xff8fa3}));spin.add(cap);
+  const el=document.createElement('div');el.className='lab';el.textContent=ex.code;$('labels').appendChild(el);return{ex,n,m,cap,el,h:.04}});
+ const me=parts(Date.now(),ME);let lonMe=-(new Date().getTimezoneOffset())/4;
+ Object.assign(G,{T,ren,scene,cam,tilt,spin,U,target:null,vel:0,last:performance.now(),idle:0});
+ const t0=Date.now(),op=EX.filter(ex=>status(ex,t0).open);let face=lonMe,fl=20;
+ if(op.length){let a=0,b=0,c=0;for(const ex of op){const v=vec(ex.lat,ex.lon);a+=v[0];b+=v[1];c+=v[2]}face=Math.atan2(-c,a)/R;fl=Math.atan2(b,Math.hypot(a,c))/R}
+ spin.rotation.y=(-90-face)*R;tilt.rotation.x=Math.max(-.6,Math.min(.6,fl*R*.8));
+ let drag=null;cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};G.target=null;cv.setPointerCapture(e.pointerId)});
+ cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag={x:e.clientX,y:e.clientY};spin.rotation.y+=dx*.006;tilt.rotation.x=Math.max(-1.1,Math.min(1.1,tilt.rotation.x+dy*.004));G.vel=dx*.006;G.idle=performance.now()});
+ const endDrag=()=>{drag=null};cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+ const box=$('globeBox');const fit=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;
+  cam.position.z=w<601?4.1:4.0;const wide=w>900;cam.setViewOffset(w,h,wide?-w*.2:0,wide?0:0,w,h);cam.updateProjectionMatrix();U.uScale.value=h*ren.getPixelRatio()/(2*Math.tan(17.5*R))};
+ new ResizeObserver(fit).observe(box);fit();
+ requestAnimationFrame(frame)}
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+function flyTo(ex){if(!G.spin)return;let tgt=(-90-ex.lon)*R,c=G.spin.rotation.y;tgt=c+((tgt-c)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;G.target={y:tgt,x:Math.max(-.9,Math.min(.9,ex.lat*R*.9))};G.idle=performance.now();
+ if(RM.matches){G.spin.rotation.y=tgt;G.tilt.rotation.x=G.target.x;G.target=null}document.getElementById('globeBox').scrollIntoView({behavior:RM.matches?'auto':'smooth',block:'center'})}
+const tmpV=()=>new G.T.Vector3();
+function frame(ts){const dt=Math.min(.05,(ts-G.last)/1000);G.last=ts;const t=now();
+ const s=sun(t);G.U.uSun.value.set(...vec(s.lat,s.lon));
+ if(G.target){G.spin.rotation.y+=(G.target.y-G.spin.rotation.y)*Math.min(1,dt*4);G.tilt.rotation.x+=(G.target.x-G.tilt.rotation.x)*Math.min(1,dt*4);if(Math.abs(G.target.y-G.spin.rotation.y)<.002)G.target=null}
+ else if(!RM.matches&&ts-G.idle>5000)G.spin.rotation.y+=dt*.035;
+ G.scene.updateMatrixWorld();const w=G.ren.domElement.clientWidth,h=G.ren.domElement.clientHeight,placed=[];
+ for(const k of G.mk){const goal=k.open?.2:.035;k.h+=(goal-k.h)*Math.min(1,dt*3);
+  k.m.scale.set(1,k.h,1);k.m.position.copy(k.n).multiplyScalar(1+k.h/2);k.cap.position.copy(k.n).multiplyScalar(1+k.h);
+  const col=k.open?0xff8fa3:0x8f7aa8;k.m.material.color.setHex(col);k.cap.material.color.setHex(k.open?0xffffff:0x8f7aa8);k.m.material.opacity=k.open?.95:.6;
+  const wn=k.n.clone().applyQuaternion(G.spin.getWorldQuaternion(new G.T.Quaternion()));const v=k.cap.getWorldPosition(tmpV()).project(G.cam);
+  const x=(v.x+1)/2*w,y=(1-v.y)/2*h;let show=wn.z>.2;if(show&&placed.some(p=>Math.abs(p[0]-x)<54&&Math.abs(p[1]-y)<24))show=false;
+  if(show)placed.push([x,y]);k.el.style.display=show?'block':'none';if(show){k.el.style.left=x+'px';k.el.style.top=y+'px';k.el.classList.toggle('on',!!k.open)}}
+ G.ren.render(G.scene,G.cam);requestAnimationFrame(frame)}
+
+/* ---------- text, board, ribbon ---------- */
+function fmtWhen(t,tz){return new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}).format(new Date(t))}
+let lastRib='';
+function tick(){const t=now(),st=EX.map(ex=>({ex,...status(ex,t)})),open=st.filter(s=>s.open);
+ if(G.mk)G.mk.forEach((k,i)=>k.open=st[i].open);
+ $('headline').innerHTML=open.length?'<span class="n">'+open.length+' of '+EX.length+'</span> major exchanges are trading '+(shift?'at this moment':'right now')+'.':'All '+EX.length+' major exchanges are closed '+(shift?'at this moment':'right now')+'.';
+ const nOpen=st.filter(s=>!s.open&&s.next).sort((a,b)=>a.next-b.next)[0],nClose=open.slice().sort((a,b)=>a.end-b.end)[0];
+ let line='';if(nClose)line+='Next close: <b>'+esc(nClose.ex.city)+'</b> in <b class="num">'+dur(nClose.end-t)+'</b>. ';
+ if(nOpen)line+='Next open: <b>'+esc(nOpen.ex.city)+'</b> in <b class="num">'+dur(nOpen.next-t)+'</b>.';
+ const ny=st[0];if(!ny.open&&ny.label&&ny.label.startsWith('Holiday'))line+=' Wall Street is closed today for '+esc(ny.label.slice(10))+'.';
+ $('nextline').innerHTML=line;
+ $('fYou').textContent=hm(t,ME);$('fUtc').textContent=hm(t,'UTC');$('fOpen').textContent=open.length+' / '+EX.length;
+ $('when').textContent=shift?fmtWhen(t,ME)+' ('+(shift>0?'+':'−')+dur(Math.abs(shift)*6e4)+')':'Live';
+ $('board').innerHTML=st.map((s,i)=>{const ex=s.ex,p=parts(t,ex.tz);let cd,prog=0;
+  if(s.open){cd='Closes in <b class="num">'+dur(s.end-t)+'</b>';prog=(t-s.start)/(s.end-s.start)}
+  else cd=s.next?'Opens '+(s.next-t<864e5&&parts(s.next,ex.tz).d===p.d?'':WD[parts(s.next,ex.tz).wd]+' ')+hm(s.next,ex.tz)+' · in <b class="num">'+dur(s.next-t)+'</b>':'—';
+  const note=s.open?(s.note||'Trading'):s.label;
+  return '<button type="button" class="card'+(s.open?' open':'')+'" data-i="'+i+'"><div class="ch"><div><h3>'+esc(ex.name)+'</h3><p>'+esc(ex.city)+' · '+esc(ex.code)+'</p></div><span class="pill">'+esc(s.open?'Open':'Closed')+'</span></div>'+
+   '<div class="clock num">'+hm(t,ex.tz)+'<span>'+WD[p.wd]+'</span></div><p class="cd">'+cd+'</p><p class="hrs">'+esc(note)+' · '+ex.s.map(([a,b])=>mm(a)+'–'+mm(b)).join(', ')+' local'+(ex.wk?' · Sun–Thu':'')+'</p>'+
+   '<div class="bar"><i style="width:'+(prog*100).toFixed(1)+'%"></i></div></button>'}).join('');
+ drawRib()}
+function drawRib(){const svg=$('rib'),W=svg.clientWidth,t=now();if(!W)return;const p=parts(t,ME),d0=zoned(p.y,p.m,p.d,0,ME),n1=new Date(Date.UTC(p.y,p.m-1,p.d+1)),d1=zoned(n1.getUTCFullYear(),n1.getUTCMonth()+1,n1.getUTCDate(),0,ME);
+ const key=d0+'|'+W+'|'+Math.floor(t/6e4);if(key===lastRib)return;lastRib=key;
+ const small=W<520,LW=small?62:118,top=96,rh=small?20:22,H=top+EX.length*rh+30;$('ribbon').style.height=H+'px';
+ const X=v=>LW+(v-d0)/(d1-d0)*(W-LW-8);let o='';
+ const cnt=[];for(let v=d0;v<=d1;v+=5*6e4)cnt.push([v,EX.reduce((a,ex)=>a+(sessions(ex,v,1,1).some(([s,e])=>s<=v&&v<e)?1:0),0)]);
+ const mx=Math.max(1,...cnt.map(c=>c[1])),Y=c=>top-14-c/EX.length*(top-24);
+ let path='M'+X(d0)+','+Y(0);for(const [v,c] of cnt)path+='L'+X(v)+','+Y(c);path+='L'+X(d1)+','+Y(0)+'Z';
+ o+='<path d="'+path+'" fill="#8f7aa8" opacity=".55"/>';
+ for(let hh=0;hh<=24;hh+=small?6:3){const v=d0+hh*36e5,x=X(v);o+='<line x1="'+x+'" x2="'+x+'" y1="'+(top-10)+'" y2="'+(H-24)+'" stroke="#3a2a42"/><text x="'+x+'" y="'+(H-6)+'" fill="#c9b9d3" font-size="12" text-anchor="middle">'+(hh===24?'24:00':hm(v,ME))+'</text>'}
+ EX.forEach((ex,i)=>{const y=top+i*rh;o+='<text x="0" y="'+(y+14)+'" fill="#c9b9d3" font-size="'+(small?11:13)+'">'+esc(small?ex.code:ex.city)+'</text>';
+  for(const [a,b] of sessions(ex,d0+12*36e5,2,2)){const s=Math.max(a,d0),e=Math.min(b,d1);if(e>s)o+='<rect x="'+X(s)+'" y="'+(y+4)+'" width="'+Math.max(2,X(e)-X(s))+'" height="'+(rh-8)+'" rx="3" fill="#ff8fa3"/>'}});
+ if(t>=d0&&t<=d1){const x=X(t);o+='<line x1="'+x+'" x2="'+x+'" y1="6" y2="'+(H-24)+'" stroke="#fff" stroke-width="2"/>'}
+ o+='<text x="'+LW+'" y="12" fill="#c9b9d3" font-size="12">'+mx+' open at peak</text>';
+ svg.innerHTML=o;
+ $('dayTitle').textContent='Trading on '+new Intl.DateTimeFormat('en-US',{timeZone:ME,weekday:'long',month:'long',day:'numeric'}).format(new Date(t))+', on your clock';
+ const pk=cnt.filter(c=>c[1]===mx),pkS=pk[0][0];let pkE=pkS;for(const c of cnt){if(c[0]>pkS&&c[1]===mx)pkE=c[0]+5*6e4;else if(c[0]>pkE)break}
+ const any=cnt.filter(c=>c[1]>0).length*5,quiet=cnt.filter(c=>c[1]===0).length*5;
+ $('stats').innerHTML='<div class="stat"><small>Busiest stretch</small><strong class="num">'+hm(pkS,ME)+'–'+hm(Math.min(pkE,d1),ME)+'</strong><small>'+mx+' exchanges open at once</small></div>'+
+  '<div class="stat"><small>Some market is open for</small><strong class="num">'+dur(Math.min(any,1440)*6e4)+'</strong><small>of this day</small></div>'+
+  '<div class="stat"><small>Total silence</small><strong class="num">'+(quiet?dur(quiet*6e4):'None')+'</strong><small>when all 14 are closed</small></div>'}
+
+$('board').addEventListener('click',e=>{const c=e.target.closest('.card');if(c)flyTo(EX[+c.dataset.i])});
+const sc=$('scrub');const setShift=v=>{shift=Math.max(+sc.min,Math.min(+sc.max,v));sc.value=shift;lastRib='';tick()};
+sc.addEventListener('input',()=>setShift(+sc.value));
+$('live').onclick=()=>setShift(0);$('back').onclick=()=>setShift(shift-60);$('fwd').onclick=()=>setShift(shift+60);
+new ResizeObserver(()=>{lastRib='';drawRib()}).observe($('ribbon'));
+try{initGlobe()}catch(err){console.log(err)}
+tick();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
